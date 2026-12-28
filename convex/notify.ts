@@ -22,14 +22,14 @@ export const payload = internalQuery({
   handler: async (ctx, { loanId, event }) => {
     const loan = await ctx.db.get("loans", loanId);
     if (!loan) return null;
+    // An admin removal deletes the tool after cancelling its requests; the owner is still notified.
     const tool = await ctx.db.get("tools", loan.toolId);
-    if (!tool) return null;
     const recipientId = event === "requested" || event === "cancelled" ? loan.ownerId : loan.borrowerId;
     const recipient = await ctx.db.get("users", recipientId);
     if (!recipient) return null;
     return {
       event,
-      toolName: tool.name,
+      toolName: tool?.name ?? "(removed)",
       recipientFirstName: firstName(recipient.name),
       recipientEmail: recipient.email,
       startDate: loan.startDate,

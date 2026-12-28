@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
+import type * as automationEvents from "../automationEvents.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_hmac from "../lib/hmac.js";
@@ -24,6 +26,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
+  automationEvents: typeof automationEvents;
   "lib/auth": typeof lib_auth;
   "lib/dates": typeof lib_dates;
   "lib/hmac": typeof lib_hmac;
