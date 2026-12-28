@@ -1,7 +1,12 @@
 /// <reference types="vite/client" />
 import { vi } from "vitest";
 
-export const modules = import.meta.glob("./**/!(*.*.*)*.*s");
+export const modules = import.meta.glob([
+  "./**/*.ts",
+  "./_generated/*.js",
+  "!./**/*.test.ts",
+  "!./test.setup.ts",
+]);
 
 export function setTestEnv() {
   vi.stubEnv("ADMIN_EMAILS", "admin@example.com");
