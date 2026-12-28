@@ -1,0 +1,48 @@
+{
+  "name": "LendLoop error-workflow",
+  "id": "lendloopErrorWf001",
+  "nodes": [
+    {
+      "id": "c1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "c2",
+      "name": "Log failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const e = $json;\nconsole.log(JSON.stringify({ workflow: e.workflow?.name, node: e.execution?.lastNodeExecuted, error: e.execution?.error?.message, url: e.execution?.url }));\nreturn [{ json: { logged: true } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "active": false,
+  "pinData": {},
+  "versionId": "lendloopErrorWf001",
+  "meta": {}
+}
