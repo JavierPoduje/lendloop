@@ -160,7 +160,7 @@ The n8n `config` node also holds `convexSiteUrl`. It is not an environment varia
 Every public Convex query and mutation calls `requireUser` or `requireAdmin` from `convex/lib/auth.ts` before it reads or writes data. The UI hides controls, but the checks in Convex decide what a caller can do. Loan actions check the caller first: anyone who is not the loan's owner or borrower gets `Not authorized`, whether or not the loan exists. There are three documented exceptions to `requireUser`:
 
 - `users.me` returns `null` before the signed-in user has a row, so the navigation can render.
-- `tools.publicList` returns only `_id`, `name` and `category`, for anyone, including signed-out visitors.
+- `tools.publicList` returns only `_id`, `name` and `category`, for anyone, including signed-out visitors. It lists the tools available today: a tool out on loan is left out rather than flagged, so availability never becomes a fourth field.
 - `users.store` creates the caller's row, so it reads the Clerk identity directly instead of an existing row. It takes no arguments: the role comes from `ADMIN_EMAILS` on the server, never from the client.
 
 Loan guards (the overlap check on approve and the open-loan checks on delete) read loans through the `by_tool` index on `[toolId, status]`, so they see only `requested` or `approved` loans and old history can never hide an open loan. An approved loan keeps its tool out until it is marked returned, so an overdue loan still shows "On loan" and blocks overlapping approvals through today.

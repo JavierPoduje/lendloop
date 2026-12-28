@@ -46,10 +46,12 @@ describe("Tools page", () => {
     expect(card("Drill").getByText("Trusted Lender")).toBeTruthy();
     expect(card("Drill").getByText("Available")).toBeTruthy();
     expect(card("Saw").getByText(`On loan until ${formatDate("2999-01-01", todayUtc(), { weekday: false })}`)).toBeTruthy();
-    expect(card("Rake").getByText(`Overdue since ${formatDate("2000-01-01", todayUtc(), { weekday: false })}`)).toBeTruthy();
+    expect(card("Rake").getByText(`On loan until ${formatDate("2000-01-01", todayUtc(), { weekday: false })}`)).toBeTruthy();
+    expect(card("Rake").getByText("Overdue")).toBeTruthy();
+    expect(card("Saw").queryByText("Overdue")).toBeNull();
     expect(card("Ladder").getByText("Your tool")).toBeTruthy();
     expect(card("Ladder").getByRole("link", { name: "Manage" }).getAttribute("href")).toBe("/my-listings");
-    expect(card("Ladder").queryByRole("button", { name: "Ask to borrow" })).toBeNull();
+    expect(card("Ladder").queryByRole("button", { name: "Request to borrow" })).toBeNull();
     expect(card("Saw").queryByText("Trusted Lender")).toBeNull();
   });
 
@@ -60,11 +62,11 @@ describe("Tools page", () => {
     expect(queryArgs["tools:list"].at(-1)).toEqual({ category: "garden", today: todayUtc() });
   });
 
-  it("shows the dates only after Ask to borrow, and Cancel hides them again", () => {
+  it("shows the dates only after Request to borrow, and Cancel hides them again", () => {
     queries["tools:list"] = [tool];
     render(<ToolsPage />);
     expect(screen.queryByLabelText("From")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ask to borrow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request to borrow" }));
     expect(screen.getByLabelText("From")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByLabelText("From")).toBeNull();
@@ -74,7 +76,7 @@ describe("Tools page", () => {
   it("sends a request and confirms it", async () => {
     queries["tools:list"] = [tool];
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask to borrow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request to borrow" }));
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2030-07-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2030-07-03" } });
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));
@@ -89,7 +91,7 @@ describe("Tools page", () => {
     queries["tools:list"] = [tool];
     mutation("loans:request").mockRejectedValueOnce(new ConvexError("You already have a pending request for this tool"));
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Ask to borrow" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request to borrow" }));
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2030-07-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2030-07-03" } });
     fireEvent.click(screen.getByRole("button", { name: "Send request" }));

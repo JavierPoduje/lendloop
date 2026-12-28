@@ -3,7 +3,7 @@ import { mutation, query } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
-import { isIsoDate } from "./lib/dates";
+import { isIsoDate, todayUtc } from "./lib/dates";
 import { loansInStatus } from "./lib/loans";
 import { firstName } from "./lib/names";
 
@@ -41,12 +41,19 @@ async function onLoanUntil(ctx: QueryCtx, toolId: Id<"tools">, today: string): P
   return approved.find((l) => l.startDate <= today)?.endDate ?? null;
 }
 
-// The second documented exception to requireUser: anyone may see names and categories.
+// The second documented exception to requireUser: anyone may see the names and categories of available tools.
+// Tools out on loan are left out rather than flagged, so the reply keeps exactly these three fields.
+// shortcut: "today" is read when the query runs, and Convex re-runs it only when the data changes; a loan's first day can show a stale list until then.
 export const publicList = query({
   args: {},
   handler: async (ctx) => {
+    const today = todayUtc();
     const tools = await ctx.db.query("tools").take(200);
-    return tools.map((t) => ({ _id: t._id, name: t.name, category: t.category }));
+    const available = [];
+    for (const t of tools) {
+      if ((await onLoanUntil(ctx, t._id, today)) === null) available.push({ _id: t._id, name: t.name, category: t.category });
+    }
+    return available;
   },
 });
 
