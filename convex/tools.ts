@@ -1,0 +1,119 @@
+import { ConvexError, v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { requireUser } from "./lib/auth";
+import { isIsoDate } from "./lib/dates";
+import { firstName } from "./lib/names";
+
+// shortcut: every list and loan read is capped at 200 rows, enough for a neighbourhood library; paginate when a tool or the catalogue grows past that.
+const categoryValidator = v.union(
+  v.literal("power_tools"),
+  v.literal("hand_tools"),
+  v.literal("garden"),
+  v.literal("kitchen"),
+  v.literal("camping"),
+  v.literal("cleaning"),
+  v.literal("other"),
+);
+const conditionValidator = v.union(v.literal("new"), v.literal("good"), v.literal("fair"), v.literal("worn"));
+const toolFields = {
+  name: v.string(),
+  category: categoryValidator,
+  condition: conditionValidator,
+  description: v.string(),
+};
+
+type ToolFields = { name: string; category: Doc<"tools">["category"]; condition: Doc<"tools">["condition"]; description: string };
+
+function checked(args: ToolFields): ToolFields {
+  const name = args.name.trim();
+  if (name.length < 1 || name.length > 80) throw new ConvexError("Name must be 1 to 80 characters");
+  if (args.description.length > 500) throw new ConvexError("Description must be 500 characters or fewer");
+  return { name, category: args.category, condition: args.condition, description: args.description };
+}
+
+async function onLoanUntil(ctx: QueryCtx, toolId: Id<"tools">, today: string): Promise<string | null> {
+  const loans = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId)).take(200);
+  const active = loans.find((l) => l.status === "approved" && l.startDate <= today && today <= l.endDate);
+  return active?.endDate ?? null;
+}
+
+// The second documented exception to requireUser: anyone may see names and categories.
+export const publicList = query({
+  args: {},
+  handler: async (ctx) => {
+    const tools = await ctx.db.query("tools").take(200);
+    return tools.map((t) => ({ _id: t._id, name: t.name, category: t.category }));
+  },
+});
+
+export const list = query({
+  args: { category: v.optional(categoryValidator), today: v.string() },
+  handler: async (ctx, { category, today }) => {
+    const me = await requireUser(ctx);
+    if (!isIsoDate(today)) throw new ConvexError("Invalid date");
+    const tools = category
+      ? await ctx.db.query("tools").withIndex("by_category", (q) => q.eq("category", category)).take(200)
+      : await ctx.db.query("tools").take(200);
+    return await Promise.all(
+      tools.map(async (tool) => {
+        const owner = await ctx.db.get("users", tool.ownerId);
+        return {
+          _id: tool._id,
+          name: tool.name,
+          category: tool.category,
+          condition: tool.condition,
+          description: tool.description,
+          ownerFirstName: owner ? firstName(owner.name) : "",
+          ownerTrusted: owner?.trustedLender ?? false,
+          isMine: tool.ownerId === me._id,
+          onLoanUntil: await onLoanUntil(ctx, tool._id, today),
+        };
+      }),
+    );
+  },
+});
+
+export const mine = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireUser(ctx);
+    const tools = await ctx.db.query("tools").withIndex("by_owner", (q) => q.eq("ownerId", me._id)).take(200);
+    return tools.map((t) => ({ _id: t._id, name: t.name, category: t.category, condition: t.condition, description: t.description }));
+  },
+});
+
+export const create = mutation({
+  args: toolFields,
+  handler: async (ctx, args) => {
+    const me = await requireUser(ctx);
+    return await ctx.db.insert("tools", { ownerId: me._id, ...checked(args) });
+  },
+});
+
+export const update = mutation({
+  args: { toolId: v.id("tools"), ...toolFields },
+  handler: async (ctx, { toolId, ...args }) => {
+    const me = await requireUser(ctx);
+    const tool = await ctx.db.get("tools", toolId);
+    if (!tool) throw new ConvexError("Tool not found");
+    if (tool.ownerId !== me._id) throw new ConvexError("Not authorized");
+    await ctx.db.patch("tools", toolId, checked(args));
+  },
+});
+
+export const remove = mutation({
+  args: { toolId: v.id("tools") },
+  handler: async (ctx, { toolId }) => {
+    const me = await requireUser(ctx);
+    const tool = await ctx.db.get("tools", toolId);
+    if (!tool) throw new ConvexError("Tool not found");
+    if (tool.ownerId !== me._id) throw new ConvexError("Not authorized");
+    const loans = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId)).take(200);
+    if (loans.some((l) => l.status === "requested" || l.status === "approved")) {
+      throw new ConvexError("This tool has an open loan; decline or cancel it first");
+    }
+    await ctx.db.delete("tools", toolId);
+  },
+});

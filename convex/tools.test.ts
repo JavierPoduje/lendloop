@@ -1,0 +1,107 @@
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "./_generated/api";
+import schema from "./schema";
+import { modules, setTestEnv } from "./test.setup";
+
+beforeEach(() => setTestEnv());
+afterEach(() => vi.unstubAllEnvs());
+
+const TODAY = "2030-06-01";
+
+async function seed() {
+  const t = convexTest(schema, modules);
+  const ids = await t.run(async (ctx) => {
+    const owner = await ctx.db.insert("users", {
+      clerkId: "user_owner", name: "Ada Owner", email: "ada@example.com", role: "user", trustedLender: true,
+    });
+    const other = await ctx.db.insert("users", {
+      clerkId: "user_other", name: "Bo Other", email: "bo@example.com", role: "user", trustedLender: false,
+    });
+    const tool = await ctx.db.insert("tools", {
+      ownerId: owner, name: "Drill", category: "power_tools", condition: "good", description: "Cordless",
+    });
+    return { owner, other, tool };
+  });
+  return {
+    t,
+    ...ids,
+    asOwner: t.withIdentity({ subject: "user_owner", name: "Ada Owner", email: "ada@example.com" }),
+    asOther: t.withIdentity({ subject: "user_other", name: "Bo Other", email: "bo@example.com" }),
+  };
+}
+
+describe("tools", () => {
+  it("publicList returns exactly _id, name and category", async () => {
+    const { t } = await seed();
+    const rows = await t.query(api.tools.publicList, {});
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(rows[0]).sort()).toEqual(["_id", "category", "name"]);
+  });
+
+  it("list throws when signed out", async () => {
+    const { t } = await seed();
+    await expect(t.query(api.tools.list, { today: TODAY })).rejects.toThrow();
+  });
+
+  it("create throws when signed out", async () => {
+    const { t } = await seed();
+    await expect(
+      t.mutation(api.tools.create, { name: "Saw", category: "hand_tools", condition: "good", description: "" }),
+    ).rejects.toThrow();
+  });
+
+  it("non-owner update throws and leaves the tool unchanged", async () => {
+    const { t, asOther, tool } = await seed();
+    await expect(
+      asOther.mutation(api.tools.update, { toolId: tool, name: "Hacked", category: "other", condition: "worn", description: "" }),
+    ).rejects.toThrow();
+    const row = await t.run((ctx) => ctx.db.get("tools", tool));
+    expect(row?.name).toBe("Drill");
+  });
+
+  it("owner update succeeds", async () => {
+    const { t, asOwner, tool } = await seed();
+    await asOwner.mutation(api.tools.update, { toolId: tool, name: "  Drill 2  ", category: "power_tools", condition: "fair", description: "" });
+    const row = await t.run((ctx) => ctx.db.get("tools", tool));
+    expect(row?.name).toBe("Drill 2");
+    expect(row?.condition).toBe("fair");
+  });
+
+  it("non-owner remove throws", async () => {
+    const { t, asOther, tool } = await seed();
+    await expect(asOther.mutation(api.tools.remove, { toolId: tool })).rejects.toThrow();
+    expect(await t.run((ctx) => ctx.db.get("tools", tool))).not.toBeNull();
+  });
+
+  it("remove throws while a loan is requested", async () => {
+    const { t, asOwner, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-07-01", endDate: "2030-07-02", status: "requested",
+      }),
+    );
+    await expect(asOwner.mutation(api.tools.remove, { toolId: tool })).rejects.toThrow();
+    expect(await t.run((ctx) => ctx.db.get("tools", tool))).not.toBeNull();
+  });
+
+  it("name of 81 characters throws", async () => {
+    const { asOwner } = await seed();
+    await expect(
+      asOwner.mutation(api.tools.create, { name: "x".repeat(81), category: "other", condition: "new", description: "" }),
+    ).rejects.toThrow();
+  });
+
+  it("list reports onLoanUntil for an approved loan covering today", async () => {
+    const { t, asOther, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-05-30", endDate: "2030-06-05", status: "approved",
+      }),
+    );
+    const rows = await asOther.query(api.tools.list, { today: TODAY });
+    expect(rows[0].onLoanUntil).toBe("2030-06-05");
+    expect(rows[0].isMine).toBe(false);
+    expect(rows[0].ownerFirstName).toBe("Ada");
+  });
+});
