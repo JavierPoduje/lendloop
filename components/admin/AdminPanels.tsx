@@ -1,11 +1,29 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
 import AdminLoanRow from "@/components/admin/AdminLoanRow";
 import AdminToolRow from "@/components/admin/AdminToolRow";
 import MemberRow from "@/components/admin/MemberRow";
+import Section from "@/components/ui/Section";
+import Sheet from "@/components/ui/Sheet";
+import SkeletonList from "@/components/ui/SkeletonList";
+
+function Panel<T>({ title, items, empty, children }: { title: string; items: T[] | undefined; empty: string; children: (item: T) => ReactNode }) {
+  return (
+    <Section title={title} count={items?.length}>
+      {items === undefined ? (
+        <SkeletonList label={`Loading ${title.toLowerCase()}`} itemClassName="h-20" />
+      ) : items.length === 0 ? (
+        <p className="text-ink-muted">{empty}</p>
+      ) : (
+        <Sheet label={title}>{items.map(children)}</Sheet>
+      )}
+    </Section>
+  );
+}
 
 // Mounted only for admins, so the admin queries never run for anyone else.
 export default function AdminPanels() {
@@ -16,62 +34,15 @@ export default function AdminPanels() {
 
   return (
     <>
-      <section className="flex flex-col gap-4">
-        <h2 className="font-semibold text-stone-900">All loans</h2>
-        {loans === undefined ? (
-          <ul className="flex flex-col gap-4" aria-busy="true" aria-label="Loading loans">
-            {[0, 1].map((i) => (
-              <li key={i} className="h-24 animate-pulse rounded-lg bg-stone-200" />
-            ))}
-          </ul>
-        ) : loans.length === 0 ? (
-          <p className="text-stone-600">No loans yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {loans.map((loan) => (
-              <AdminLoanRow key={loan._id} loan={loan} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="font-semibold text-stone-900">Listings</h2>
-        {tools === undefined ? (
-          <ul className="flex flex-col gap-4" aria-busy="true" aria-label="Loading listings">
-            {[0, 1].map((i) => (
-              <li key={i} className="h-16 animate-pulse rounded-lg bg-stone-200" />
-            ))}
-          </ul>
-        ) : tools.length === 0 ? (
-          <p className="text-stone-600">No tools listed yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {tools.map((tool) => (
-              <AdminToolRow key={tool._id} tool={tool} />
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <h2 className="font-semibold text-stone-900">Members</h2>
-        {members === undefined ? (
-          <ul className="flex flex-col gap-4" aria-busy="true" aria-label="Loading members">
-            {[0, 1].map((i) => (
-              <li key={i} className="h-16 animate-pulse rounded-lg bg-stone-200" />
-            ))}
-          </ul>
-        ) : members.length === 0 ? (
-          <p className="text-stone-600">No members yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {members.map((member) => (
-              <MemberRow key={member._id} member={member} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <Panel title="All loans" items={loans} empty="No loans yet.">
+        {(loan) => <AdminLoanRow key={loan._id} loan={loan} today={today} />}
+      </Panel>
+      <Panel title="Listings" items={tools} empty="No tools listed yet.">
+        {(tool) => <AdminToolRow key={tool._id} tool={tool} />}
+      </Panel>
+      <Panel title="Members" items={members} empty="No members yet.">
+        {(member) => <MemberRow key={member._id} member={member} />}
+      </Panel>
     </>
   );
 }

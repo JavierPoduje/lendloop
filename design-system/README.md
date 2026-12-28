@@ -102,4 +102,4 @@ Things to know when wiring it in:
 
 ### Iconography
 
-There are five inline SVG glyphs on a 16px grid with a 1.75 stroke, drawn in `currentColor`: `arrow` (date ranges), `seal` (Trusted Lender), `alert` (errors), `check` (success) and `plus` (Add a tool). There is no icon library. Add a glyph only when a word alone is unclear.
+There are six inline SVG glyphs on a 16px grid with a 1.75 stroke, drawn in `currentColor`: `arrow` (date ranges), `seal` (Trusted Lender), `alert` (errors), `check` (success), `plus` (Add a tool) and `chevron` (disclosures). There is no icon library. Add a glyph only when a word alone is unclear.

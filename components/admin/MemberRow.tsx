@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import { errorMessage, primaryButton, secondaryButton } from "@/lib/ui";
+import Avatar from "@/components/ui/Avatar";
+import Notice from "@/components/ui/Notice";
+import { errorMessage } from "@/lib/ui";
 
 type Member = FunctionReturnType<typeof api.admin.listUsers>[number];
 
@@ -26,23 +28,31 @@ export default function MemberRow({ member }: { member: Member }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-stone-900">{member.name}</p>
+    <li className="flex flex-col gap-2 px-5 py-3">
+      <div className="flex items-center gap-4">
+        <Avatar name={member.name} seed={member.name.split(" ")[0]} />
+        <p className="min-w-0 flex-1 text-item text-ink">{member.name}</p>
+        {/* A switch drawn over a pressed-state button: the label stays "Trusted Lender", aria-pressed says on or off. */}
         <button
           type="button"
           aria-pressed={member.trustedLender}
           onClick={onToggle}
           disabled={pending}
-          className={member.trustedLender ? primaryButton : secondaryButton}
+          className="group inline-flex items-center gap-3 rounded-pill py-1 pr-1 pl-3 text-sm font-semibold text-ink enabled:hover:bg-surface-sunken disabled:opacity-55"
         >
           Trusted Lender
+          <span
+            aria-hidden="true"
+            className="relative h-6 w-10 rounded-pill border-[1.5px] border-line-control bg-surface transition-colors group-aria-pressed:border-moss group-aria-pressed:bg-moss motion-reduce:transition-none"
+          >
+            <span className="absolute top-[3px] left-[3px] size-[15px] rounded-pill bg-line-control transition-transform group-aria-pressed:translate-x-4 group-aria-pressed:bg-on-moss motion-reduce:transition-none" />
+          </span>
         </button>
       </div>
       {error && (
-        <p role="status" className="text-sm text-red-700">
-          {error}
-        </p>
+        <div className="pl-12">
+          <Notice tone="error">{error}</Notice>
+        </div>
       )}
     </li>
   );

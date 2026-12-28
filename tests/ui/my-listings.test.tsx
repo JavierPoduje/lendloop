@@ -12,10 +12,34 @@ vi.mock("@/components/ConvexClientProvider", () => ({ useIsUserStored: () => tru
 const tool = { _id: "t1", name: "Drill", category: "power_tools", condition: "good", description: "Cordless" };
 
 describe("My listings page", () => {
-  it("shows the empty message", () => {
+  it("opens the add form straight away when nothing is listed, with no Cancel", () => {
     queries["tools:mine"] = [];
     render(<MyListingsPage />);
-    expect(screen.getByText("You have not listed any tools yet.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Add a tool" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a tool" })).toBeNull();
+  });
+
+  it("with tools listed, Add a tool opens the form and Cancel closes it", () => {
+    queries["tools:mine"] = [tool];
+    render(<MyListingsPage />);
+    expect(screen.queryByRole("heading", { name: "Add a tool" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a tool" }));
+    expect(screen.getByRole("heading", { name: "Add a tool" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add a tool" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("heading", { name: "Add a tool" })).toBeNull();
+    expect(mutation("tools:create")).not.toHaveBeenCalled();
+  });
+
+  it("closes the add form after adding when tools are already listed", async () => {
+    queries["tools:mine"] = [tool];
+    render(<MyListingsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a tool" }));
+    const form = within(screen.getByRole("heading", { name: "Add a tool" }).closest("section")!);
+    fireEvent.change(form.getByLabelText("Name"), { target: { value: "Rake" } });
+    fireEvent.click(form.getByRole("button", { name: "Add tool" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Add a tool" })).toBeNull());
   });
 
   it("adds a tool and clears the form", async () => {

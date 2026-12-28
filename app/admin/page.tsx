@@ -4,26 +4,24 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useIsUserStored } from "@/components/ConvexClientProvider";
 import AdminPanels from "@/components/admin/AdminPanels";
+import PageHeader from "@/components/ui/PageHeader";
+import SkeletonList from "@/components/ui/SkeletonList";
 
 export default function AdminPage() {
   const stored = useIsUserStored();
   const me = useQuery(api.users.me, stored ? {} : "skip");
 
   if (me === undefined) {
-    return <div className="h-32 animate-pulse rounded-lg bg-stone-200" aria-busy="true" aria-label="Loading" />;
+    return <SkeletonList label="Loading" count={1} itemClassName="h-32" />;
   }
 
   if (me?.role !== "admin") {
-    return (
-      <div className="rounded-lg border border-stone-200 bg-white p-4">
-        <h1 className="text-lg font-semibold text-stone-900">Not authorized</h1>
-      </div>
-    );
+    return <PageHeader title="Not authorized" lead="This page is for the people who look after LendLoop. Everything else is in the menu above." />;
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold text-stone-900">Admin</h1>
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Admin" lead="Everything on LendLoop, for keeping the street friendly." />
       <AdminPanels />
     </div>
   );

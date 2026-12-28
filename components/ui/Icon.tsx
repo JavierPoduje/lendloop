@@ -1,4 +1,4 @@
-// The five glyphs the design system uses: 16px grid, 1.75 stroke, drawn in currentColor.
+// The six glyphs the design system uses: 16px grid, 1.75 stroke, drawn in currentColor.
 const paths = {
   arrow: <path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5" />,
   seal: (
@@ -15,6 +15,7 @@ const paths = {
   ),
   check: <path d="m3.5 8.5 3 3 6-7" />,
   plus: <path d="M8 3.25v9.5M3.25 8h9.5" />,
+  chevron: <path d="m4 6 4 4 4-4" />,
 };
 
 export type IconName = keyof typeof paths;

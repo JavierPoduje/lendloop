@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import { errorMessage, secondaryButton } from "@/lib/ui";
+import { CATEGORY_LABELS } from "@/lib/categories";
+import Avatar from "@/components/ui/Avatar";
+import Button from "@/components/ui/Button";
+import Notice from "@/components/ui/Notice";
+import { errorMessage } from "@/lib/ui";
 
 type Tool = FunctionReturnType<typeof api.tools.list>[number];
 
@@ -26,20 +30,23 @@ export default function AdminToolRow({ tool }: { tool: Tool }) {
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-semibold text-stone-900">{tool.name}</h3>
-          <p className="text-sm text-stone-600">Owner: {tool.ownerFirstName}</p>
+    <li className="flex flex-col gap-2 px-5 py-3">
+      <div className="flex items-center gap-4">
+        <Avatar name={tool.ownerFirstName} seed={tool.ownerFirstName} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h3 className="text-item text-ink">{tool.name}</h3>
+          <p className="text-meta text-ink-muted">
+            Lent by {tool.ownerFirstName} · {CATEGORY_LABELS[tool.category]}
+          </p>
         </div>
-        <button type="button" onClick={onRemove} disabled={removing} className={`${secondaryButton} text-red-700 hover:text-red-900`}>
+        <Button variant="danger" size="sm" onClick={onRemove} disabled={removing}>
           Remove
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="status" className="text-sm text-red-700">
-          {error}
-        </p>
+        <div className="pl-12">
+          <Notice tone="error">{error}</Notice>
+        </div>
       )}
     </li>
   );

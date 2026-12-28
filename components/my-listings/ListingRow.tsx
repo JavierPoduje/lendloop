@@ -6,7 +6,9 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/categories";
 import ToolForm from "@/components/my-listings/ToolForm";
-import { errorMessage, secondaryButton } from "@/lib/ui";
+import Button from "@/components/ui/Button";
+import Notice from "@/components/ui/Notice";
+import { errorMessage } from "@/lib/ui";
 
 type Tool = FunctionReturnType<typeof api.tools.mine>[number];
 
@@ -29,9 +31,9 @@ export default function ListingRow({ tool }: { tool: Tool }) {
     }
   }
 
-  return (
-    <li className="flex flex-col gap-3 rounded-lg border border-stone-200 bg-white p-4">
-      {editing ? (
+  if (editing) {
+    return (
+      <li className="p-5">
         <ToolForm
           initial={{ name: tool.name, category: tool.category, condition: tool.condition, description: tool.description }}
           submitLabel="Save changes"
@@ -39,30 +41,30 @@ export default function ListingRow({ tool }: { tool: Tool }) {
           onDone={() => setEditing(false)}
           onCancel={() => setEditing(false)}
         />
-      ) : (
-        <>
-          <div>
-            <h3 className="font-semibold text-stone-900">{tool.name}</h3>
-            <p className="text-sm text-stone-600">
-              {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
-            </p>
-          </div>
-          <p className="text-sm text-stone-700">{tool.description}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setEditing(true)} disabled={deleting} className={secondaryButton}>
-              Edit
-            </button>
-            <button type="button" onClick={onDelete} disabled={deleting} className={`${secondaryButton} text-red-700 hover:text-red-900`}>
-              Delete
-            </button>
-          </div>
-          {error && (
-            <p role="status" className="text-sm text-red-700">
-              {error}
-            </p>
-          )}
-        </>
-      )}
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex flex-col gap-3 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-item text-ink">{tool.name}</h3>
+          <p className="text-meta text-ink-muted">
+            {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => setEditing(true)} disabled={deleting}>
+            Edit
+          </Button>
+          <Button variant="danger" size="sm" onClick={onDelete} disabled={deleting}>
+            Delete
+          </Button>
+        </div>
+      </div>
+      {tool.description && <p className="text-ink-muted">{tool.description}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
     </li>
   );
 }
