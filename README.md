@@ -18,6 +18,7 @@ flowchart LR
 - The browser talks to Convex directly for queries and mutations. Convex accepts the Clerk session token, which Clerk's Convex integration issues with the `convex` audience.
 - Convex calls n8n through the cloudflared tunnel, because n8n runs on your machine. The tunnel only carries inbound calls to n8n.
 - n8n calls Convex directly at the deployment's `.convex.site` address. Those calls are HTTP actions authenticated by signature, not by Clerk.
+- The look and feel lives in [`design-system/`](design-system/README.md): design tokens as a Tailwind theme, plus the brand book for voice, dates, colour and type.
 
 ## Prerequisites
 
@@ -242,5 +243,6 @@ See `docs/production.md` for what to change before running LendLoop beyond a loc
 | `npm run build` | Builds the app. |
 | `npx tsc --noEmit` | Type-checks the project. |
 | `npm run lint` | Runs ESLint. |
-| `npm test` | Runs the Convex function tests with Vitest. |
+| `npm test` | Runs the Convex function, UI and design-token tests with Vitest. |
+| `npm run tokens` | Regenerates `design-system/tokens.css` from `design-system/tokens.json`. |
 | `npx convex dev` | Pushes Convex functions and keeps them in sync. |
