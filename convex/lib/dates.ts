@@ -22,6 +22,7 @@ export function isOverdue(loan: { status: string; endDate: string }, today: stri
 }
 
 // An approved loan holds the tool until it is marked returned, so an overdue loan blocks every day through today.
+// Later days stay approvable: the tool may be back by then, and the owner decides when approving.
 export function heldRange(loan: DateRange, today: string): DateRange {
   return { startDate: loan.startDate, endDate: loan.endDate < today ? today : loan.endDate };
 }

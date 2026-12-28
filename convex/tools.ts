@@ -35,7 +35,8 @@ function checked(args: ToolFields): ToolFields {
 }
 
 async function onLoanUntil(ctx: QueryCtx, toolId: Id<"tools">, today: string): Promise<string | null> {
-  // A started loan keeps the tool out until it is marked returned, even past its end date.
+  // A started loan keeps the tool out until it is marked returned. Past its end date this still returns the
+  // end date, which the page shows as "overdue since".
   const approved = await loansInStatus(ctx, toolId, "approved");
   return approved.find((l) => l.startDate <= today)?.endDate ?? null;
 }

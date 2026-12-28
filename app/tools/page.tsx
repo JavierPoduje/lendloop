@@ -138,7 +138,7 @@ export default function ToolsPage() {
               </p>
               {tool.onLoanUntil ? (
                 <span className="w-fit rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-inset ring-amber-300">
-                  On loan until {tool.onLoanUntil}
+                  {tool.onLoanUntil < todayUtc() ? `On loan, overdue since ${tool.onLoanUntil}` : `On loan until ${tool.onLoanUntil}`}
                 </span>
               ) : (
                 <span className="w-fit rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-900 ring-1 ring-inset ring-emerald-300">
