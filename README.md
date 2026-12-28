@@ -38,7 +38,7 @@ Follow these steps on a fresh clone.
    npm ci
    ```
 
-2. In Clerk, create an application with email sign-in. Then create a JWT template named `convex` that includes the `name` and `email` claims. Copy the template's issuer domain for `CLERK_JWT_ISSUER_DOMAIN`, and copy the publishable and secret keys for `.env.local`.
+2. In Clerk, create an application with email sign-in. Then create a JWT template named `convex` and set its claims to `{"name": "{{user.full_name}}", "email": "{{user.primary_email_address}}"}`. Without the `email` claim, the first sign-in fails with `Email required`, because roles come from `ADMIN_EMAILS`. Copy the template's issuer domain for `CLERK_JWT_ISSUER_DOMAIN`, and copy the publishable and secret keys for `.env.local`.
 
 3. Create `.env.local` in the project root for Next.js and add the Clerk keys:
 
