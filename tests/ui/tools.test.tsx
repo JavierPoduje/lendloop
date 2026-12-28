@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ConvexError } from "convex/values";
+import "./setup";
+import { mutation, queries, queryArgs } from "./convexMock";
+import ToolsPage from "@/app/tools/page";
+import { todayUtc } from "@/convex/lib/dates";
+
+vi.mock("convex/react", async () => (await import("./convexMock")).convexReactMock);
+vi.mock("@/components/ConvexClientProvider", () => ({ useIsUserStored: () => true }));
+
+const tool = {
+  _id: "t1", name: "Drill", category: "power_tools", condition: "good", description: "Cordless",
+  ownerFirstName: "Ada", ownerTrusted: false, isMine: false, onLoanUntil: null,
+};
+
+describe("Tools page", () => {
+  it("shows a loading grid, then the empty message", () => {
+    const { rerender } = render(<ToolsPage />);
+    expect(screen.getByLabelText("Loading tools")).toBeTruthy();
+    queries["tools:list"] = [];
+    rerender(<ToolsPage />);
+    expect(screen.getByText("No tools listed yet.")).toBeTruthy();
+  });
+
+  it("shows details, trust and availability badges, and hides the form on your own tool", () => {
+    queries["tools:list"] = [
+      { ...tool, ownerTrusted: true },
+      { ...tool, _id: "t2", name: "Saw", onLoanUntil: "2999-01-01" },
+      { ...tool, _id: "t3", name: "Rake", onLoanUntil: "2000-01-01" },
+      { ...tool, _id: "t4", name: "Ladder", isMine: true },
+    ];
+    render(<ToolsPage />);
+    const card = (name: string) => within(screen.getByRole("heading", { name }).closest("li")!);
+    expect(card("Drill").getByText("Power tools · Good")).toBeTruthy();
+    expect(card("Drill").getByText("Trusted Lender")).toBeTruthy();
+    expect(card("Drill").getByText("Available")).toBeTruthy();
+    expect(card("Saw").getByText("On loan until 2999-01-01")).toBeTruthy();
+    expect(card("Rake").getByText("On loan, overdue since 2000-01-01")).toBeTruthy();
+    expect(card("Ladder").getByText("Your tool")).toBeTruthy();
+    expect(card("Ladder").queryByRole("button", { name: "Request to borrow" })).toBeNull();
+    expect(card("Saw").queryByText("Trusted Lender")).toBeNull();
+  });
+
+  it("passes the chosen category to the list query", () => {
+    queries["tools:list"] = [];
+    render(<ToolsPage />);
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "garden" } });
+    expect(queryArgs["tools:list"].at(-1)).toEqual({ category: "garden", today: todayUtc() });
+  });
+
+  it("sends a request and confirms it", async () => {
+    queries["tools:list"] = [tool];
+    render(<ToolsPage />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2030-07-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2030-07-03" } });
+    fireEvent.click(screen.getByRole("button", { name: "Request to borrow" }));
+    await waitFor(() =>
+      expect(mutation("loans:request")).toHaveBeenCalledWith({ toolId: "t1", startDate: "2030-07-01", endDate: "2030-07-03" }),
+    );
+    expect((await screen.findByRole("status")).textContent).toBe("Request sent");
+  });
+
+  it("shows a request error inline", async () => {
+    queries["tools:list"] = [tool];
+    mutation("loans:request").mockRejectedValueOnce(new ConvexError("You already have a pending request for this tool"));
+    render(<ToolsPage />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2030-07-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2030-07-03" } });
+    fireEvent.click(screen.getByRole("button", { name: "Request to borrow" }));
+    expect((await screen.findByRole("status")).textContent).toBe("You already have a pending request for this tool");
+  });
+});
