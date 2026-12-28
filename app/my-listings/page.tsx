@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { useStoredUser } from "@/components/ConvexClientProvider";
+import { useIsUserStored } from "@/components/ConvexClientProvider";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/categories";
 
 const focusRing =
@@ -213,7 +213,7 @@ function ToolRow({ tool }: { tool: Tool }) {
 }
 
 export default function MyListingsPage() {
-  const stored = useStoredUser();
+  const stored = useIsUserStored();
   const tools = useQuery(api.tools.mine, stored ? {} : "skip");
 
   return (

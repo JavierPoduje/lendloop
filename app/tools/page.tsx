@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { todayUtc } from "@/convex/lib/dates";
-import { useStoredUser } from "@/components/ConvexClientProvider";
+import { useIsUserStored } from "@/components/ConvexClientProvider";
 import { CATEGORY_LABELS, CONDITION_LABELS } from "@/lib/categories";
 
 const focusRing =
@@ -82,7 +82,7 @@ function RequestForm({ toolId }: { toolId: Id<"tools"> }) {
 }
 
 export default function ToolsPage() {
-  const stored = useStoredUser();
+  const stored = useIsUserStored();
   const filterId = useId();
   const [category, setCategory] = useState<Category | undefined>(undefined);
   const tools = useQuery(api.tools.list, stored ? { category, today: todayUtc() } : "skip");

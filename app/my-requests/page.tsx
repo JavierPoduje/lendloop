@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
-import { useStoredUser } from "@/components/ConvexClientProvider";
+import { useIsUserStored } from "@/components/ConvexClientProvider";
 import LoanActivity from "@/components/LoanActivity";
 import StatusBadge from "@/components/StatusBadge";
 
@@ -67,7 +67,7 @@ function RequestRow({ loan }: { loan: Loan }) {
 }
 
 export default function MyRequestsPage() {
-  const stored = useStoredUser();
+  const stored = useIsUserStored();
   const loans = useQuery(api.loans.myRequests, stored ? { today: todayUtc() } : "skip");
 
   return (

@@ -52,7 +52,7 @@ http.route({
       return json({ error: "bad request" }, 400);
     }
     if (status !== "sent" && status !== "failed") return json({ error: "bad request" }, 400);
-    const id = await ctx.runQuery(internal.reminders.normalizeLoan, { loanId });
+    const id = await ctx.runQuery(internal.reminders.existingLoanId, { loanId });
     if (!id) return json({ error: "bad request" }, 400);
     const result = await ctx.runMutation(internal.reminders.upsert, { loanId: id, date, status });
     return json({ ok: true, created: result.created });

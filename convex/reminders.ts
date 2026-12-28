@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { firstName } from "./lib/names";
 
-export const normalizeLoan = internalQuery({
+export const existingLoanId = internalQuery({
   args: { loanId: v.string() },
   handler: async (ctx, { loanId }) => {
     const id = ctx.db.normalizeId("loans", loanId);

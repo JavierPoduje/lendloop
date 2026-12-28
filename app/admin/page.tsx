@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { todayUtc } from "@/convex/lib/dates";
-import { useStoredUser } from "@/components/ConvexClientProvider";
+import { useIsUserStored } from "@/components/ConvexClientProvider";
 import LoanActivity from "@/components/LoanActivity";
 import StatusBadge from "@/components/StatusBadge";
 
@@ -186,7 +186,7 @@ function AdminPanels() {
 }
 
 export default function AdminPage() {
-  const stored = useStoredUser();
+  const stored = useIsUserStored();
   const me = useQuery(api.users.me, stored ? {} : "skip");
 
   if (me === undefined) {

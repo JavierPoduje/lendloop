@@ -15,7 +15,7 @@ const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL);
 const StoredUserContext = createContext(false);
 
 // Queries that call requireUser pass "skip" until this is true.
-export function useStoredUser(): boolean {
+export function useIsUserStored(): boolean {
   return useContext(StoredUserContext);
 }
 

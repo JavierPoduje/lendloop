@@ -3,7 +3,7 @@
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { useStoredUser } from "@/components/ConvexClientProvider";
+import { useIsUserStored } from "@/components/ConvexClientProvider";
 import { relativeTime } from "@/lib/relativeTime";
 
 type Kind = "request_notification" | "overdue_reminder";
@@ -15,7 +15,7 @@ const labels: Record<Kind, Record<Status, string>> = {
 };
 
 export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
-  const stored = useStoredUser();
+  const stored = useIsUserStored();
   const events = useQuery(api.automationEvents.byLoan, stored ? { loanId } : "skip");
 
   if (events === undefined) return null;
