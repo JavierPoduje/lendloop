@@ -94,9 +94,11 @@ Follow these steps on a fresh clone.
    npx convex env set N8N_WEBHOOK_URL "<tunnel URL>/webhook/lendloop/loan-event"
    ```
 
-10. Open n8n at `http://localhost:5678` and create the owner account on first visit. Then create two Crypto credentials (type `crypto`):
+   A new quick tunnel can take a few minutes before its address resolves; until then, notifications are retried and then recorded as "Notification failed". `curl -I <tunnel URL>` answers once it is live. If it still does not resolve after about five minutes, `docker compose restart tunnel` gives a new address: set `N8N_WEBHOOK_URL` again.
 
-    | Credential name | Secret value |
+10. Open n8n at `http://localhost:5678` and create the owner account on first visit. Then create two Crypto credentials (type `crypto`). Put the secret in the **Hmac Secret** field and leave the other fields empty:
+
+    | Credential name | Hmac Secret |
     |---|---|
     | `LendLoop n8n→Convex` | the value of `N8N_TO_CONVEX_SECRET` |
     | `LendLoop Convex→n8n` | the value of `CONVEX_TO_N8N_SECRET` |
@@ -107,7 +109,7 @@ Follow these steps on a fresh clone.
     docker compose exec n8n n8n import:workflow --separate --input=/workflows
     ```
 
-12. Open each Crypto node and select its credential:
+12. Check that each Crypto node uses its credential. When the credentials exist before the import (step 10 before step 11), n8n links them by name; otherwise select them here:
 
     | Workflow | Node | Credential |
     |---|---|---|
