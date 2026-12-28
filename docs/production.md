@@ -28,7 +28,7 @@ Convex data needs a regular export, and the export should be restored into a scr
 
 ## Use a Clerk production instance
 
-The local setup uses Clerk's development instance, whose keys and domains are for testing. A production instance has its own publishable key, secret key, issuer domain and `convex` JWT template, and the Convex `CLERK_JWT_ISSUER_DOMAIN` must point at it. Production sign-in also needs the app's real domain set in Clerk, or the redirects and session cookies fail.
+The local setup uses Clerk's development instance, whose keys and domains are for testing. A production instance has its own publishable key, secret key, Frontend API URL, Convex integration and session token claims, and the Convex `CLERK_JWT_ISSUER_DOMAIN` must point at it. Production sign-in also needs the app's real domain set in Clerk, or the redirects and session cookies fail.
 
 ## Run CI
 

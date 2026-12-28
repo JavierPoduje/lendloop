@@ -15,7 +15,7 @@ flowchart LR
   N8N -->|"signed GET /overdue-loans and POST /reminders<br/>(N8N_TO_CONVEX_SECRET)"| Convex
 ```
 
-- The browser talks to Convex directly for queries and mutations. Convex accepts the Clerk session token, issued through the JWT template named `convex`.
+- The browser talks to Convex directly for queries and mutations. Convex accepts the Clerk session token, which Clerk's Convex integration issues with the `convex` audience.
 - Convex calls n8n through the cloudflared tunnel, because n8n runs on your machine. The tunnel only carries inbound calls to n8n.
 - n8n calls Convex directly at the deployment's `.convex.site` address. Those calls are HTTP actions authenticated by signature, not by Clerk.
 
@@ -38,7 +38,7 @@ Follow these steps on a fresh clone.
    npm ci
    ```
 
-2. In Clerk, create an application with email sign-in. Then create a JWT template named `convex` and set its claims to `{"name": "{{user.full_name}}", "email": "{{user.primary_email_address}}"}`. Without the `email` claim, the first sign-in fails with `Email required`, because roles come from `ADMIN_EMAILS`. Copy the template's issuer domain for `CLERK_JWT_ISSUER_DOMAIN`, and copy the publishable and secret keys for `.env.local`.
+2. In Clerk, create an application with email sign-in. Activate the Convex integration at <https://dashboard.clerk.com/apps/setup/convex> and copy the Frontend API URL for `CLERK_JWT_ISSUER_DOMAIN`. Then open **Sessions**, and under **Customize session token** add these claims and save: `{"name": "{{user.full_name}}", "email": "{{user.primary_email_address}}"}`. Without the `email` claim, the first sign-in fails with `Email required`, because roles come from `ADMIN_EMAILS`. Copy the publishable and secret keys for `.env.local`.
 
 3. Create `.env.local` in the project root for Next.js and add the Clerk keys:
 
@@ -63,7 +63,7 @@ Follow these steps on a fresh clone.
 6. Set the Convex environment variables. `N8N_WEBHOOK_URL` gets a placeholder for now; step 9 replaces it with the tunnel URL. Replace the angle-bracket values before you run the commands.
 
    ```bash
-   npx convex env set CLERK_JWT_ISSUER_DOMAIN "<issuer domain from the convex JWT template>"
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN "<Clerk Frontend API URL>"
    npx convex env set ADMIN_EMAILS "<your sign-in email>"
    npx convex env set N8N_WEBHOOK_URL "http://localhost:5678/webhook/lendloop/loan-event"
    npx convex env set N8N_TO_CONVEX_SECRET "<first secret from step 4>"
