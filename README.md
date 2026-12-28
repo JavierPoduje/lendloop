@@ -140,7 +140,6 @@ Values are never stored in this repository. `.env` and `.env*.local` files are g
 |---|---|---|
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | `.env.local` | Clerk publishable key used by the browser. |
 | `CLERK_SECRET_KEY` | `.env.local` | Clerk secret key used on the server by `proxy.ts`. |
-| `CLERK_FRONTEND_API_URL` | `.env.example` only | Not referenced by this repo's code. Leave it empty unless Clerk's setup asks for it. |
 | `CONVEX_DEPLOYMENT` | `.env.local`, written by `npx convex dev --configure` | Selects the Convex deployment for the CLI. |
 | `NEXT_PUBLIC_CONVEX_URL` | `.env.local`, written by `npx convex dev --configure` | The `.convex.cloud` address the browser connects to. |
 | `NEXT_PUBLIC_CONVEX_SITE_URL` | `.env.example` only | The `.convex.site` address. Not referenced by this repo's code; the n8n `config` node holds this value instead. |
@@ -157,12 +156,13 @@ The n8n `config` node also holds `convexSiteUrl`. It is not an environment varia
 
 ### Where access checks live
 
-Every public Convex query and mutation calls `requireUser` or `requireAdmin` from `convex/lib/auth.ts` before it reads or writes data. The UI hides controls, but the checks in Convex decide what a caller can do. There are two documented exceptions to `requireUser`:
+Every public Convex query and mutation calls `requireUser` or `requireAdmin` from `convex/lib/auth.ts` before it reads or writes data. The UI hides controls, but the checks in Convex decide what a caller can do. Loan actions check the caller first: anyone who is not the loan's owner or borrower gets `Not authorized`, whether or not the loan exists. There are three documented exceptions to `requireUser`:
 
 - `users.me` returns `null` before the signed-in user has a row, so the navigation can render.
 - `tools.publicList` returns only `_id`, `name` and `category`, for anyone, including signed-out visitors.
+- `users.store` creates the caller's row, so it reads the Clerk identity directly instead of an existing row. It takes no arguments: the role comes from `ADMIN_EMAILS` on the server, never from the client.
 
-`users.store` takes no arguments. The role comes from `ADMIN_EMAILS` on the server, never from the client.
+Loan guards (the overlap check on approve and the open-loan checks on delete) read loans through the `by_tool` index on `[toolId, status]`, so they see only `requested` or `approved` loans and old history can never hide an open loan. An approved loan keeps its tool out until it is marked returned, so an overdue loan still shows "On loan" and blocks overlapping approvals through today.
 
 The access table below lists each rule from `docs/spec.md` and the tests that cover it. The test names match the `it(...)` titles in `convex/*.test.ts`.
 
@@ -213,7 +213,8 @@ Each reminder has the key `${loanId}:${date}`. `POST /reminders` looks the key u
 ### Retries
 
 - Convex retries a failed loan-event POST to n8n after 2 s, 8 s and 32 s. After the fourth failed attempt it records a `failed` event in `automationEvents`.
-- n8n's HTTP nodes in the overdue workflow retry 3 times with a fixed 2000 ms wait. n8n has no exponential backoff option.
+- n8n's HTTP nodes in the overdue workflow make up to 3 tries (2 retries), 2000 ms apart. This deviates from the spec, which asks for backoff: n8n's node retry setting (`retryOnFail`, `maxTries`, `waitBetweenTries`) only waits a fixed time. The job runs daily and `POST /reminders` is idempotent, so a missed run is repaired by the next one.
+- `GET /overdue-loans` returns at most 500 loans per run. Past that, only the 500 with the oldest end dates are reminded; paginate before the library grows that large.
 
 ### Where secrets live
 

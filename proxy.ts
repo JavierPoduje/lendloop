@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
+// docs/spec.md names createRouteMatcher, so it stays despite Clerk's deprecation warning.
 const isProtected = createRouteMatcher([
   "/tools(.*)",
   "/my-listings(.*)",
