@@ -4,6 +4,10 @@ import { v } from "convex/values";
 const app = defineApp({
   env: {
     CLERK_JWT_ISSUER_DOMAIN: v.string(),
+    ADMIN_EMAILS: v.string(),
+    N8N_WEBHOOK_URL: v.string(),
+    N8N_TO_CONVEX_SECRET: v.string(),
+    CONVEX_TO_N8N_SECRET: v.string(),
   },
 });
 
