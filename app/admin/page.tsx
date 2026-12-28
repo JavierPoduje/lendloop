@@ -12,7 +12,7 @@ export default function AdminPage() {
   const me = useQuery(api.users.me, stored ? {} : "skip");
 
   if (me === undefined) {
-    return <SkeletonList label="Loading" count={1} itemClassName="h-32" />;
+    return <SkeletonList label="Loading" count={1} />;
   }
 
   if (me?.role !== "admin") {

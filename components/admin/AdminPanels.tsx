@@ -32,7 +32,7 @@ export default function AdminPanels() {
 
   // All three at once: a panel that loads first would be pushed down when the one above it fills in.
   if (loans === undefined || tools === undefined || members === undefined) {
-    return <SkeletonList label="Loading admin" count={3} itemClassName="h-20" />;
+    return <SkeletonList label="Loading admin" count={3} />;
   }
 
   return (

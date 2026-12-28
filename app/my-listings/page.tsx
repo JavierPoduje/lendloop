@@ -35,7 +35,7 @@ export default function MyListingsPage() {
       />
       {(adding || empty) && <AddTool onClose={empty ? undefined : () => setAdding(false)} />}
       {tools === undefined ? (
-        <SkeletonList label="Loading tools" itemClassName="h-32" />
+        <SkeletonList label="Loading tools" />
       ) : (
         !empty && (
           <Sheet label="Your tools">

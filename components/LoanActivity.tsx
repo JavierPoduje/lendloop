@@ -46,12 +46,13 @@ export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
 
   return (
     <details className="group text-meta text-ink-muted">
-      <summary className="inline-flex list-none items-center gap-1.5 rounded-sm [&::-webkit-details-marker]:hidden">
-        <span>
-          <EventLine event={latest} />
+      {/* Plain inline text, so on narrow screens it wraps between words rather than squeezing into columns. */}
+      <summary className="list-none rounded-sm [&::-webkit-details-marker]:hidden">
+        <EventLine event={latest} /> ·{" "}
+        <span className="whitespace-nowrap">
+          {earlier.length} earlier
+          <Icon name="chevron" className="ml-1.5 inline-block size-3.5 align-[-2px] transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </span>
-        <span>· {earlier.length} earlier</span>
-        <Icon name="chevron" className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <ol className="mt-2 flex flex-col gap-1 border-l border-line pl-3.5">
         {earlier.map((event) => (

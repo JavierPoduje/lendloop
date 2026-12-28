@@ -32,7 +32,7 @@ export default function IncomingPage() {
     <div className="flex flex-col gap-8">
       <PageHeader title="Incoming" lead="Requests for your tools. Say yes to the ones that suit you." />
       {loans === undefined ? (
-        <SkeletonList label="Loading requests" itemClassName="h-32" />
+        <SkeletonList label="Loading requests" />
       ) : loans.length === 0 ? (
         <EmptyState
           title="No requests yet"
