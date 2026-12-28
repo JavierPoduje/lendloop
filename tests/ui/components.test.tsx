@@ -146,4 +146,12 @@ describe("layout", () => {
     expect(list.getAttribute("aria-busy")).toBe("true");
     expect(list.children).toHaveLength(3);
   });
+
+  it("SkeletonList's list layout is one sheet of rows, like the loaded list", () => {
+    render(<SkeletonList label="Loading requests" />);
+    const list = screen.getByRole("list", { name: "Loading requests" });
+    expect(list.className).toContain("divide-y");
+    expect(list.className).not.toContain("gap-");
+    expect(list.children).toHaveLength(2);
+  });
 });

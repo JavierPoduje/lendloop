@@ -31,7 +31,9 @@ export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
   const stored = useIsUserStored();
   const events = useQuery(api.automationEvents.byLoan, stored ? { loanId } : "skip");
 
-  if (!events?.length) return null;
+  // Hold the line while loading, so rows below don't jump down when it arrives.
+  if (events === undefined) return <span aria-hidden="true" className="block h-lh text-meta" />;
+  if (events.length === 0) return null;
   const [latest, ...earlier] = events;
 
   if (earlier.length === 0) {
@@ -44,12 +46,13 @@ export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
 
   return (
     <details className="group text-meta text-ink-muted">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm [&::-webkit-details-marker]:hidden">
-        <span>
-          <EventLine event={latest} />
+      {/* Plain inline text, so on narrow screens it wraps between words rather than squeezing into columns. */}
+      <summary className="list-none rounded-sm [&::-webkit-details-marker]:hidden">
+        <EventLine event={latest} /> ·{" "}
+        <span className="whitespace-nowrap">
+          {earlier.length} earlier
+          <Icon name="chevron" className="ml-1.5 inline-block size-3.5 align-[-2px] transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </span>
-        <span>· {earlier.length} earlier</span>
-        <Icon name="chevron" className="size-3.5 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <ol className="mt-2 flex flex-col gap-1 border-l border-line pl-3.5">
         {earlier.map((event) => (

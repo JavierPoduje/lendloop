@@ -11,12 +11,10 @@ import Section from "@/components/ui/Section";
 import Sheet from "@/components/ui/Sheet";
 import SkeletonList from "@/components/ui/SkeletonList";
 
-function Panel<T>({ title, items, empty, children }: { title: string; items: T[] | undefined; empty: string; children: (item: T) => ReactNode }) {
+function Panel<T>({ title, items, empty, children }: { title: string; items: T[]; empty: string; children: (item: T) => ReactNode }) {
   return (
-    <Section title={title} count={items?.length}>
-      {items === undefined ? (
-        <SkeletonList label={`Loading ${title.toLowerCase()}`} itemClassName="h-20" />
-      ) : items.length === 0 ? (
+    <Section title={title} count={items.length}>
+      {items.length === 0 ? (
         <p className="text-ink-muted">{empty}</p>
       ) : (
         <Sheet label={title}>{items.map(children)}</Sheet>
@@ -31,6 +29,11 @@ export default function AdminPanels() {
   const loans = useQuery(api.admin.allLoans, { today });
   const tools = useQuery(api.tools.list, { today });
   const members = useQuery(api.admin.listUsers);
+
+  // All three at once: a panel that loads first would be pushed down when the one above it fills in.
+  if (loans === undefined || tools === undefined || members === undefined) {
+    return <SkeletonList label="Loading admin" count={3} />;
+  }
 
   return (
     <>

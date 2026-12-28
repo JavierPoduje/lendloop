@@ -82,7 +82,7 @@ describe("Incoming page", () => {
     ];
     render(<IncomingPage />);
     expect(screen.getByText("Reminder sent")).toBeTruthy();
-    expect(screen.getByText("· 1 earlier")).toBeTruthy();
+    expect(document.querySelector("summary")!.textContent).toMatch(/Reminder sent · .+ · 1 earlier$/);
     expect(screen.getByText("Notification sent").closest("details")).toBeTruthy();
   });
 

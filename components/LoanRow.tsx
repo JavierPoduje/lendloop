@@ -13,6 +13,7 @@ export default function LoanRow({
   line,
   today,
   showDays = true,
+  heading: Heading = "h3",
   actions,
   error,
 }: {
@@ -21,6 +22,8 @@ export default function LoanRow({
   line: string;
   today: string;
   showDays?: boolean;
+  /** h2 where the list sits straight under the page's h1, h3 under a section heading. */
+  heading?: "h2" | "h3";
   actions?: ReactNode;
   error?: string | null;
 }) {
@@ -28,7 +31,7 @@ export default function LoanRow({
     <li className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 p-5 sm:grid-cols-[auto_1fr_auto]">
       <Avatar name={person} seed={person} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h3 className="text-item text-ink">{loan.toolName}</h3>
+        <Heading className="text-item text-ink">{loan.toolName}</Heading>
         <p className="text-meta text-ink-muted">
           {line} · <DateRange start={loan.startDate} end={loan.endDate} today={today} showDays={showDays} />
         </p>

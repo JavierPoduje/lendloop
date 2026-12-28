@@ -21,7 +21,7 @@ export default function MyRequestsPage() {
     <div className="flex flex-col gap-8">
       <PageHeader title="My requests" lead="Things you've asked to borrow, and where they stand." />
       {loans === undefined ? (
-        <SkeletonList label="Loading requests" itemClassName="h-32" />
+        <SkeletonList label="Loading requests" />
       ) : loans.length === 0 ? (
         <EmptyState
           title="You haven't asked for anything yet"
