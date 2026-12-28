@@ -12,6 +12,7 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_hmac from "../lib/hmac.js";
 import type * as lib_names from "../lib/names.js";
+import type * as notify from "../notify.js";
 import type * as tools from "../tools.js";
 import type * as users from "../users.js";
 
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dates": typeof lib_dates;
   "lib/hmac": typeof lib_hmac;
   "lib/names": typeof lib_names;
+  notify: typeof notify;
   tools: typeof tools;
   users: typeof users;
 }>;
