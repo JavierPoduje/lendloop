@@ -15,7 +15,7 @@ export const store = mutation({
       .withIndex("by_clerkId", (q) => q.eq("clerkId", identity.subject))
       .unique();
     // Removing an address from ADMIN_EMAILS demotes it at the next sign-in.
-    const role = admins.includes(email.toLowerCase()) ? "admin" : "user";
+    const role: "admin" | "user" = admins.includes(email.toLowerCase()) ? "admin" : "user";
     const fields = { clerkId: identity.subject, name: identity.name ?? email, email, role };
     if (existing) {
       await ctx.db.patch("users", existing._id, fields);
