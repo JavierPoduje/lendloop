@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "tokens": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON design-system/build-tokens.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",

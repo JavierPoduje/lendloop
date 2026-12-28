@@ -1,0 +1,76 @@
+/* LendLoop design tokens. Generated from design-system/tokens.json by `npm run tokens`: edit the JSON, not this file. */
+
+@theme static {
+  /* Colour: bg-canvas, text-ink-muted, border-line, ring-focus … */
+  --color-canvas: #f6f1e8;
+  --color-surface: #fffcf7;
+  --color-surface-sunken: #efe7da;
+  --color-line: #e7ddcc;
+  --color-line-control: #928369;
+  --color-ink: #2b241c;
+  --color-ink-muted: #6a5d4d;
+  --color-moss: #3e5b30;
+  --color-moss-hover: #2f4824;
+  --color-on-moss: #fffcf7;
+  --color-moss-tint: #e4ebd7;
+  --color-moss-ink: #2c4321;
+  --color-honey: #e2a63c;
+  --color-honey-tint: #f8e7c2;
+  --color-honey-ink: #6a480b;
+  --color-brick: #a3402c;
+  --color-brick-tint: #f7ded6;
+  --color-brick-ink: #7a2c1c;
+  --color-dusk-tint: #e3e6ec;
+  --color-dusk-ink: #3b4557;
+  --color-stone-tint: #ece4d8;
+  --color-stone-ink: #5b5144;
+  --color-focus: var(--color-moss);
+
+  /* Type families: font-display, font-text */
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-text: Figtree, ui-sans-serif, system-ui, sans-serif;
+
+  /* Type styles: text-title, text-meta … (size, line height, weight, tracking) */
+  --text-display: 44px;
+  --text-display--line-height: 48px;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 30px;
+  --text-title--line-height: 36px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 19px;
+  --text-heading--line-height: 26px;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.005em;
+  --text-lead: 17px;
+  --text-lead--line-height: 26px;
+  --text-lead--font-weight: 400;
+  --text-item: 16px;
+  --text-item--line-height: 22px;
+  --text-item--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-control: 15px;
+  --text-control--line-height: 20px;
+  --text-control--font-weight: 500;
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-meta--font-weight: 500;
+
+  /* Corners: rounded-sm, rounded-md, rounded-lg, rounded-pill */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Depth: shadow-rest, shadow-lift */
+  --shadow-rest: 0 1px 2px rgba(64, 44, 20, 0.06);
+  --shadow-lift: 0 10px 24px -12px rgba(64, 44, 20, 0.22);
+
+  /* Sizes: max-w-page, h-control, size-avatar */
+  --container-page: 960px;
+  --spacing-control: 40px;
+  --spacing-avatar: 32px;
+}
