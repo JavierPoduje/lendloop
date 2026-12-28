@@ -77,6 +77,11 @@ describe("admin access", () => {
     ]);
   });
 
+  it("non-admin cannot list users", async () => {
+    const s = await seed();
+    await expect(s.asOwner.query(api.admin.listUsers, {})).rejects.toThrow("Not authorized");
+  });
+
   it("admin sets the trusted lender flag", async () => {
     const s = await seed();
     await s.asAdmin.mutation(api.admin.setTrustedLender, { userId: s.other, value: true });

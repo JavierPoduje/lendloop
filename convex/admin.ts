@@ -60,3 +60,12 @@ export const setTrustedLender = mutation({
     await ctx.db.patch("users", userId, { trustedLender: value });
   },
 });
+
+export const listUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const users = await ctx.db.query("users").take(500);
+    return users.map((u) => ({ _id: u._id, name: u.name, trustedLender: u.trustedLender }));
+  },
+});
