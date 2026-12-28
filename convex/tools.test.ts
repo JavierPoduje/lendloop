@@ -114,6 +114,44 @@ describe("tools", () => {
     expect(rows[0].onLoanUntil).toBe("2030-05-25");
   });
 
+  it("list shows a tool with only a future approved loan as available", async () => {
+    const { t, asOther, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-06-10", endDate: "2030-06-12", status: "approved",
+      }),
+    );
+    const rows = await asOther.query(api.tools.list, { today: TODAY });
+    expect(rows[0].onLoanUntil).toBeNull();
+  });
+
+  it("owner remove throws while a loan is approved", async () => {
+    const { t, asOwner, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-07-01", endDate: "2030-07-02", status: "approved",
+      }),
+    );
+    await expect(asOwner.mutation(api.tools.remove, { toolId: tool })).rejects.toThrow("open loan");
+    expect(await t.run((ctx) => ctx.db.get("tools", tool))).not.toBeNull();
+  });
+
+  // "requested" sorts after "cancelled" in the [toolId, status] index, so a capped read of the whole tool would miss it.
+  it("201 cancelled loans do not hide a requested loan from owner remove", async () => {
+    const { t, asOwner, tool, owner, other } = await seed();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 201; i++) {
+        await ctx.db.insert("loans", {
+          toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-07-01", endDate: "2030-07-02", status: "cancelled",
+        });
+      }
+      await ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-08-01", endDate: "2030-08-02", status: "requested",
+      });
+    });
+    await expect(asOwner.mutation(api.tools.remove, { toolId: tool })).rejects.toThrow("open loan");
+  });
+
   it("name of 81 characters throws", async () => {
     const { asOwner } = await seed();
     await expect(
