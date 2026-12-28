@@ -25,6 +25,8 @@ describe("My requests page", () => {
     ];
     render(<MyRequestsPage />);
     expect(screen.getAllByText(/From Ada/)).toHaveLength(2);
+    // Straight under the h1, so the rows are h2: no skipped heading level.
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Cancel request" })).toHaveLength(1);
     expect(screen.getByText("Overdue")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));

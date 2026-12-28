@@ -49,7 +49,7 @@ export default function ListingRow({ tool }: { tool: Tool }) {
     <li className="flex flex-col gap-3 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-item text-ink">{tool.name}</h3>
+          <h2 className="text-item text-ink">{tool.name}</h2>
           <p className="text-meta text-ink-muted">
             {CATEGORY_LABELS[tool.category]} · {CONDITION_LABELS[tool.condition]}
           </p>

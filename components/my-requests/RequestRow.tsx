@@ -34,5 +34,5 @@ export default function RequestRow({ loan, today }: { loan: Loan; today: string 
       </Button>
     ) : undefined;
 
-  return <LoanRow loan={loan} person={loan.otherFirstName} line={`From ${loan.otherFirstName}`} today={today} actions={actions} error={error} />;
+  return <LoanRow loan={loan} person={loan.otherFirstName} line={`From ${loan.otherFirstName}`} today={today} heading="h2" actions={actions} error={error} />;
 }
