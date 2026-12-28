@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ConvexError } from "convex/values";
 import "./setup";
-import { mutation, queries, queryArgs } from "./convexMock";
+import { mutation, queries } from "./convexMock";
 import MyListingsPage from "@/app/my-listings/page";
 
 vi.mock("convex/react", async () => (await import("./convexMock")).convexReactMock);
