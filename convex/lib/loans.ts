@@ -2,7 +2,8 @@ import type { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
 // Reads only loans in one status, so cancelled, declined and returned history never hides an open loan
-// from a guard. Open loans per tool stay few, so collecting them is bounded.
+// from a guard. Collecting is bounded: approved loans cannot overlap, and loans.request allows one
+// pending request per borrower per tool.
 export async function loansInStatus(
   ctx: QueryCtx,
   toolId: Id<"tools">,

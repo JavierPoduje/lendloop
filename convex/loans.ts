@@ -57,6 +57,10 @@ export const request = mutation({
     if (!isIsoDate(startDate) || !isIsoDate(endDate)) throw new ConvexError("Invalid date");
     if (startDate < todayUtc()) throw new ConvexError("Start date is in the past");
     if (endDate < startDate) throw new ConvexError("End date is before start date");
+    const pending = await loansInStatus(ctx, toolId, "requested");
+    if (pending.some((l) => l.borrowerId === me._id)) {
+      throw new ConvexError("You already have a pending request for this tool; cancel it to ask for other dates");
+    }
     const loanId = await ctx.db.insert("loans", {
       toolId,
       ownerId: tool.ownerId,

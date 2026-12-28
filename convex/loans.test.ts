@@ -75,6 +75,14 @@ describe("loans.request", () => {
     await expect(asOther.mutation(api.loans.request, { toolId: tool, startDate: "2030-07-05", endDate: "2030-07-02" })).rejects.toThrow();
   });
 
+  it("rejects a second pending request from the same borrower for the same tool", async () => {
+    const { asOther, tool } = await seed();
+    await asOther.mutation(api.loans.request, { toolId: tool, startDate: "2030-07-01", endDate: "2030-07-02" });
+    await expect(
+      asOther.mutation(api.loans.request, { toolId: tool, startDate: "2030-08-01", endDate: "2030-08-02" }),
+    ).rejects.toThrow("pending request");
+  });
+
   it("throws when signed out", async () => {
     const { t, tool } = await seed();
     await expect(t.mutation(api.loans.request, { toolId: tool, startDate: "2030-07-01", endDate: "2030-07-02" })).rejects.toThrow();
