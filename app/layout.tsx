@@ -8,6 +8,7 @@ import {
   Show,
   UserButton,
 } from "@clerk/nextjs";
+import ConvexClientProvider from "@/components/ConvexClientProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -44,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Show>
             </Suspense>
           </header>
-          {children}
+          <ConvexClientProvider>{children}</ConvexClientProvider>
         </ClerkProvider>
       </body>
     </html>
