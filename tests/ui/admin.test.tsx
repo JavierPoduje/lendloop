@@ -40,6 +40,17 @@ describe("Admin page", () => {
     expect(toggles.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
   });
 
+  it("waits for all three panels before showing any, so none is pushed down", () => {
+    asAdmin();
+    delete queries["tools:list"];
+    const { rerender } = render(<AdminPage />);
+    expect(screen.getByLabelText("Loading admin")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "All loans" })).toBeNull();
+    queries["tools:list"] = [tool];
+    rerender(<AdminPage />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["All loans", "Listings", "Members"]);
+  });
+
   it("toggles Trusted Lender to the opposite value", async () => {
     asAdmin();
     render(<AdminPage />);

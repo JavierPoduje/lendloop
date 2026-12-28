@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import Button from "@/components/ui/Button";
 
 export default function Nav() {
   const pathname = usePathname();
-  const { isLoaded, isSignedIn } = useUser();
+  // useAuth knows the session from the server render, so the links are there from the first paint.
+  const { isLoaded, isSignedIn } = useAuth();
   const me = useQuery(api.users.me);
 
   // Signed-out visitors only see the wordmark and the sign-in button; every app page needs an account.

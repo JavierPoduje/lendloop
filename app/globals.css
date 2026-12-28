@@ -13,4 +13,9 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+
+  /* Tailwind 4 leaves buttons on the default arrow; anything clickable gets the hand. */
+  :is(button, [role="button"], summary, select):not(:disabled) {
+    cursor: pointer;
+  }
 }

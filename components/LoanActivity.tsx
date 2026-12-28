@@ -31,7 +31,9 @@ export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
   const stored = useIsUserStored();
   const events = useQuery(api.automationEvents.byLoan, stored ? { loanId } : "skip");
 
-  if (!events?.length) return null;
+  // Hold the line while loading, so rows below don't jump down when it arrives.
+  if (events === undefined) return <span aria-hidden="true" className="block h-lh text-meta" />;
+  if (events.length === 0) return null;
   const [latest, ...earlier] = events;
 
   if (earlier.length === 0) {
@@ -44,7 +46,7 @@ export default function LoanActivity({ loanId }: { loanId: Id<"loans"> }) {
 
   return (
     <details className="group text-meta text-ink-muted">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-sm [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex list-none items-center gap-1.5 rounded-sm [&::-webkit-details-marker]:hidden">
         <span>
           <EventLine event={latest} />
         </span>
