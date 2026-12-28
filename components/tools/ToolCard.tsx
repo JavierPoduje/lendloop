@@ -13,8 +13,13 @@ type Tool = FunctionReturnType<typeof api.tools.list>[number];
 
 function Availability({ onLoanUntil, today }: { onLoanUntil: string | null; today: string }) {
   if (!onLoanUntil) return <Badge tone="moss">Available</Badge>;
-  const date = formatDate(onLoanUntil, today, { weekday: false });
-  return onLoanUntil < today ? <Badge tone="brick">Overdue since {date}</Badge> : <Badge tone="honey">On loan until {date}</Badge>;
+  // The spec's two states; an overdue loan adds its own badge rather than replacing "On loan until".
+  return (
+    <>
+      <Badge tone="honey">On loan until {formatDate(onLoanUntil, today, { weekday: false })}</Badge>
+      {onLoanUntil < today && <Badge tone="brick">Overdue</Badge>}
+    </>
+  );
 }
 
 export default function ToolCard({ tool, today }: { tool: Tool; today: string }) {
@@ -40,7 +45,7 @@ export default function ToolCard({ tool, today }: { tool: Tool; today: string })
           </>
         )}
       </p>
-      <div>
+      <div className="flex flex-wrap gap-1.5">
         <Availability onLoanUntil={tool.onLoanUntil} today={today} />
       </div>
       {tool.isMine ? (

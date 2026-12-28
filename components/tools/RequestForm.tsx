@@ -9,7 +9,7 @@ import Field, { controlClass } from "@/components/ui/Field";
 import Notice from "@/components/ui/Notice";
 import { errorMessage } from "@/lib/ui";
 
-// The card's footer: "Ask to borrow" opens the dates, so the grid stays calm until someone wants something.
+// The card's footer: "Request to borrow" (the spec's words) opens the dates, so the grid stays calm until someone wants something.
 export default function RequestForm({ toolId, owner, today }: { toolId: Id<"tools">; owner: string; today: string }) {
   const request = useMutation(api.loans.request);
   const [open, setOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function RequestForm({ toolId, owner, today }: { toolId: Id<"tool
           <Notice tone="success">Request sent. {owner} will hear about it.</Notice>
         ) : (
           <Button size="sm" block onClick={() => setOpen(true)}>
-            Ask to borrow
+            Request to borrow
           </Button>
         )}
       </footer>

@@ -39,6 +39,19 @@ describe("tools", () => {
     expect(Object.keys(rows[0]).sort()).toEqual(["_id", "category", "name"]);
   });
 
+  it("publicList leaves out a tool on loan today, and keeps one only booked for later", async () => {
+    const { t, tool, owner, other } = await seed();
+    const later = await t.run(async (ctx) => {
+      await ctx.db.insert("loans", { toolId: tool, ownerId: owner, borrowerId: other, startDate: "2000-01-01", endDate: "2999-01-01", status: "approved" });
+      const ladder = await ctx.db.insert("tools", { ownerId: owner, name: "Ladder", category: "other", condition: "fair", description: "" });
+      await ctx.db.insert("loans", { toolId: ladder, ownerId: owner, borrowerId: other, startDate: "2999-01-01", endDate: "2999-01-02", status: "approved" });
+      return ladder;
+    });
+    const rows = await t.query(api.tools.publicList, {});
+    expect(rows.map((r) => r._id)).toEqual([later]);
+    expect(Object.keys(rows[0]).sort()).toEqual(["_id", "category", "name"]);
+  });
+
   it("list throws when signed out", async () => {
     const { t } = await seed();
     await expect(t.query(api.tools.list, { today: TODAY })).rejects.toThrow();

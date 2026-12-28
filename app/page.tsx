@@ -43,7 +43,7 @@ export default function Home() {
         {tools === undefined ? (
           <SkeletonList label="Loading tools" count={4} layout="grid" itemClassName="h-16" />
         ) : tools.length === 0 ? (
-          <EmptyState title="Nothing on the shelf yet">Be the first on your street: list something you&apos;d happily lend.</EmptyState>
+          <EmptyState title="Nothing on the shelf right now">Everything is out on loan, or nothing is listed yet. Have something you&apos;d happily lend?</EmptyState>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {tools.map((tool) => (
