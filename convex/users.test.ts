@@ -30,6 +30,16 @@ describe("users.store", () => {
     expect(row?.role).toBe("user");
   });
 
+  it("never uses the email as the display name when Clerk sends no name", async () => {
+    const t = convexTest(schema, modules);
+    for (const name of [undefined, "", "  "]) {
+      const asUser = t.withIdentity({ subject: `user_noname_${name?.length}`, email: "dana+clerk_test@example.com", name });
+      const id = await asUser.mutation(api.users.store, {});
+      const row = await t.run((ctx) => ctx.db.get(id));
+      expect(row?.name).toBe("dana");
+    }
+  });
+
   it("rejects a client-supplied role because store takes no args", async () => {
     const t = convexTest(schema, modules);
     const asUser = t.withIdentity({ subject: "user_c", email: "cy@example.com", name: "Cy" });

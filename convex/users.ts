@@ -16,7 +16,9 @@ export const store = mutation({
       .unique();
     // Removing an address from ADMIN_EMAILS demotes it at the next sign-in.
     const role: "admin" | "user" = admins.includes(email.toLowerCase()) ? "admin" : "user";
-    const fields = { clerkId: identity.subject, name: identity.name ?? email, email, role };
+    // Names are shown to other members, so a missing name must never fall back to the full email.
+    const name = identity.name?.trim() || email.split("@")[0].split("+")[0];
+    const fields = { clerkId: identity.subject, name, email, role };
     if (existing) {
       await ctx.db.patch("users", existing._id, fields);
       return existing._id;
