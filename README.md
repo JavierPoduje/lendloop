@@ -116,7 +116,7 @@ Follow these steps on a fresh clone.
 
 13. In the LendLoop overdue-reminders workflow, open the `config` node and set `convexSiteUrl` to your deployment's `.convex.site` address, for example `https://<deployment-name>.convex.site`.
 
-14. Activate all three workflows: request-notification, overdue-reminders and the error workflow. n8n only serves the production webhook path (`/webhook/...`) while a workflow is active.
+14. Publish request-notification and overdue-reminders (n8n 3 calls activation "Publish"). n8n only serves the production webhook path (`/webhook/...`) while a workflow is published. The error workflow needs no publishing; n8n starts it when another workflow fails. The same can be done from a terminal: `docker compose exec n8n n8n publish:workflow --id=lendloopReqNotify01` and `--id=lendloopOverdue0001`.
 
 15. Start the app in a second terminal and open `http://localhost:3000`.
 
