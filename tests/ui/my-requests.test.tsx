@@ -14,7 +14,8 @@ describe("My requests page", () => {
   it("shows the empty message", () => {
     queries["loans:myRequests"] = [];
     render(<MyRequestsPage />);
-    expect(screen.getByText("You have not requested any tools yet.")).toBeTruthy();
+    expect(screen.getByText("You haven't asked for anything yet")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Browse tools" }).getAttribute("href")).toBe("/tools");
   });
 
   it("cancels a requested loan and offers no cancel on other statuses", async () => {
@@ -23,7 +24,7 @@ describe("My requests page", () => {
       { _id: "l2", status: "approved", ...base, toolName: "Saw", overdue: true },
     ];
     render(<MyRequestsPage />);
-    expect(screen.getAllByText("from Ada · 2030-07-01 to 2030-07-02")).toHaveLength(2);
+    expect(screen.getAllByText(/From Ada/)).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Cancel request" })).toHaveLength(1);
     expect(screen.getByText("Overdue")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));

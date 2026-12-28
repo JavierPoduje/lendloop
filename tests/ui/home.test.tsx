@@ -27,7 +27,7 @@ describe("Home page", () => {
     auth.signedIn = false;
     const { unmount } = render(<Home />);
     expect(screen.getByRole("button", { name: "Sign in to lend or borrow" })).toBeTruthy();
-    expect(screen.getByText("No tools listed yet.")).toBeTruthy();
+    expect(screen.getByText("Nothing on the shelf yet")).toBeTruthy();
     unmount();
     auth.signedIn = true;
     render(<Home />);

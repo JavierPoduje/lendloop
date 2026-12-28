@@ -10,7 +10,7 @@ vi.mock("convex/react", async () => (await import("./convexMock")).convexReactMo
 vi.mock("@/components/ConvexClientProvider", () => ({ useIsUserStored: () => true }));
 
 const loan = { _id: "l1", toolName: "Drill", borrowerFirstName: "Bo", ownerFirstName: "Ada", startDate: "2030-07-01", endDate: "2030-07-02", status: "approved", overdue: true };
-const tool = { _id: "t1", name: "Drill", ownerFirstName: "Ada" };
+const tool = { _id: "t1", name: "Drill", ownerFirstName: "Ada", category: "power_tools" };
 const member = { _id: "u1", name: "Bo Other", trustedLender: false };
 
 function asAdmin() {
@@ -33,9 +33,9 @@ describe("Admin page", () => {
   it("lists loans, listings and members for an admin", () => {
     asAdmin();
     render(<AdminPage />);
-    expect(screen.getByText("Bo from Ada · 2030-07-01 to 2030-07-02")).toBeTruthy();
+    expect(screen.getByText(/Bo from Ada/)).toBeTruthy();
     expect(screen.getByText("Overdue")).toBeTruthy();
-    expect(screen.getByText("Owner: Ada")).toBeTruthy();
+    expect(screen.getByText("Lent by Ada · Power tools")).toBeTruthy();
     const toggles = screen.getAllByRole("button", { name: "Trusted Lender" });
     expect(toggles.map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
   });

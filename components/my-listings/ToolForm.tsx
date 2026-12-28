@@ -1,8 +1,10 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import { FormEvent, useState } from "react";
 import ToolFields, { type Values } from "@/components/my-listings/ToolFields";
-import { errorMessage, primaryButton, secondaryButton } from "@/lib/ui";
+import Button from "@/components/ui/Button";
+import Notice from "@/components/ui/Notice";
+import { errorMessage } from "@/lib/ui";
 
 export default function ToolForm({
   initial,
@@ -17,7 +19,6 @@ export default function ToolForm({
   onDone: () => void;
   onCancel?: () => void;
 }) {
-  const id = useId();
   const [values, setValues] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,23 +37,19 @@ export default function ToolForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <ToolFields id={id} values={values} onChange={setValues} />
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <ToolFields values={values} onChange={setValues} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={pending} className={primaryButton}>
+        <Button type="submit" variant="primary" disabled={pending}>
           {submitLabel}
-        </button>
+        </Button>
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={pending} className={secondaryButton}>
+          <Button variant="quiet" onClick={onCancel} disabled={pending}>
             Cancel
-          </button>
+          </Button>
         )}
       </div>
-      {error && (
-        <p role="status" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
     </form>
   );
 }

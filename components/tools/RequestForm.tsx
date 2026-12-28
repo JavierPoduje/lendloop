@@ -1,71 +1,81 @@
 "use client";
 
-import { FormEvent, useId, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { todayUtc } from "@/convex/lib/dates";
-import { errorMessage, inputClass, primaryButton } from "@/lib/ui";
+import Button from "@/components/ui/Button";
+import Field, { controlClass } from "@/components/ui/Field";
+import Notice from "@/components/ui/Notice";
+import { errorMessage } from "@/lib/ui";
 
-export default function RequestForm({ toolId }: { toolId: Id<"tools"> }) {
-  const id = useId();
-  const today = todayUtc();
+// The card's footer: "Ask to borrow" opens the dates, so the grid stays calm until someone wants something.
+export default function RequestForm({ toolId, owner, today }: { toolId: Id<"tools">; owner: string; today: string }) {
   const request = useMutation(api.loans.request);
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(false);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
-    setMessage(null);
+    setError(null);
     try {
       await request({ toolId, startDate, endDate });
-      setMessage({ ok: true, text: "Request sent" });
-    } catch (error) {
-      setMessage({ ok: false, text: errorMessage(error) });
+      setSent(true);
+      setOpen(false);
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setPending(false);
     }
   }
 
+  function onCancel() {
+    setOpen(false);
+    setError(null);
+  }
+
+  if (!open) {
+    return (
+      <footer className="mt-auto border-t border-line pt-3">
+        {sent ? (
+          <Notice tone="success">Request sent. {owner} will hear about it.</Notice>
+        ) : (
+          <Button size="sm" block onClick={() => setOpen(true)}>
+            Ask to borrow
+          </Button>
+        )}
+      </footer>
+    );
+  }
+
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-3 border-t border-stone-200 pt-3">
+    <form onSubmit={onSubmit} className="mt-auto flex flex-col gap-3 border-t border-line pt-3">
       <div className="grid grid-cols-2 gap-3">
-        <label htmlFor={`${id}-from`} className="flex flex-col gap-1 text-sm text-stone-700">
-          From
-          <input
-            id={`${id}-from`}
-            type="date"
-            required
-            min={today}
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label htmlFor={`${id}-to`} className="flex flex-col gap-1 text-sm text-stone-700">
-          To
-          <input
-            id={`${id}-to`}
-            type="date"
-            required
-            min={today}
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
+        <Field label="From">
+          {(id) => (
+            <input id={id} type="date" required min={today} value={startDate} onChange={(e) => setStartDate(e.target.value)} className={controlClass} />
+          )}
+        </Field>
+        <Field label="To">
+          {(id) => (
+            <input id={id} type="date" required min={startDate || today} value={endDate} onChange={(e) => setEndDate(e.target.value)} className={controlClass} />
+          )}
+        </Field>
       </div>
-      <button type="submit" disabled={pending} className={primaryButton}>
-        Request to borrow
-      </button>
-      {message && (
-        <p role="status" className={`text-sm ${message.ok ? "text-emerald-700" : "text-red-700"}`}>
-          {message.text}
-        </p>
-      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={pending}>
+          Send request
+        </Button>
+        <Button variant="quiet" onClick={onCancel} disabled={pending}>
+          Cancel
+        </Button>
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
     </form>
   );
 }
