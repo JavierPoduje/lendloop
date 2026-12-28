@@ -85,10 +85,12 @@ describe("loans.request", () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const { t, asOther, tool } = await seed();
-    await asOther.mutation(api.loans.request, { toolId: tool, startDate: "2030-07-01", endDate: "2030-07-02" });
+    await asOther.mutation(api.loans.request, { toolId: tool, startDate: "2031-03-17", endDate: "2031-03-18" });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Earlier tests' scheduled notifications can land on the global stub, so count only this request's calls.
+    const mine = fetchMock.mock.calls.filter(([, init]) => JSON.parse(String(init?.body)).startDate === "2031-03-17");
+    expect(mine).toHaveLength(1);
     const events = await t.run((ctx) => ctx.db.query("automationEvents").collect());
     expect(events).toHaveLength(1);
     expect(events[0].status).toBe("sent");
