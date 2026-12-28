@@ -4,7 +4,8 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
-import { isIsoDate, overlaps, todayUtc } from "./lib/dates";
+import { heldRange, isIsoDate, isOverdue, overlaps, todayUtc } from "./lib/dates";
+import { loansInStatus } from "./lib/loans";
 import { firstName } from "./lib/names";
 import type { LoanEvent } from "./notify";
 
@@ -13,16 +14,17 @@ const ACTOR: Partial<Record<LoanEvent, Partial<Record<LoanEvent, "owner" | "borr
   approved: { returned: "owner" },
 };
 
-// `guard` runs after the caller is authorized, so rule errors never leak to strangers.
+// The caller is checked first: anyone who is not the loan's owner or borrower gets "Not authorized",
+// whether or not the loan exists, and learns nothing of its status. `guard` runs last.
 async function transition(
   ctx: MutationCtx,
   loanId: Id<"loans">,
   to: LoanEvent,
   guard?: (loan: Doc<"loans">) => Promise<void>,
 ) {
-  const loan = await ctx.db.get("loans", loanId);
-  if (!loan) throw new ConvexError("Loan not found");
   const me = await requireUser(ctx);
+  const loan = await ctx.db.get("loans", loanId);
+  if (!loan || (me._id !== loan.ownerId && me._id !== loan.borrowerId)) throw new ConvexError("Not authorized");
   const actor = ACTOR[loan.status]?.[to];
   if (!actor) throw new ConvexError("Invalid status change");
   if (me._id !== (actor === "owner" ? loan.ownerId : loan.borrowerId)) throw new ConvexError("Not authorized");
@@ -41,7 +43,7 @@ async function loanRow(ctx: QueryCtx, loan: Doc<"loans">, otherId: Id<"users">, 
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
-    overdue: loan.status === "approved" && loan.endDate < today,
+    overdue: isOverdue(loan, today),
   };
 }
 
@@ -72,8 +74,9 @@ export const approve = mutation({
   args: { loanId: v.id("loans") },
   handler: async (ctx, { loanId }) => {
     await transition(ctx, loanId, "approved", async (loan) => {
-      const others = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", loan.toolId)).take(200);
-      if (others.some((o) => o.status === "approved" && overlaps(o, loan))) {
+      const today = todayUtc();
+      const approved = await loansInStatus(ctx, loan.toolId, "approved");
+      if (approved.some((o) => overlaps(heldRange(o, today), loan))) {
         throw new ConvexError("These dates overlap an approved loan");
       }
     });

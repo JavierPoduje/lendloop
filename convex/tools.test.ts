@@ -85,6 +85,35 @@ describe("tools", () => {
     expect(await t.run((ctx) => ctx.db.get("tools", tool))).not.toBeNull();
   });
 
+  it("owner remove succeeds when every loan is closed", async () => {
+    const { t, asOwner, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-07-01", endDate: "2030-07-02", status: "returned",
+      }),
+    );
+    await asOwner.mutation(api.tools.remove, { toolId: tool });
+    expect(await t.run((ctx) => ctx.db.get("tools", tool))).toBeNull();
+  });
+
+  it("list filters by category", async () => {
+    const { asOwner, asOther } = await seed();
+    await asOwner.mutation(api.tools.create, { name: "Rake", category: "garden", condition: "good", description: "" });
+    const rows = await asOther.query(api.tools.list, { category: "garden", today: TODAY });
+    expect(rows.map((r) => r.name)).toEqual(["Rake"]);
+  });
+
+  it("list keeps an overdue tool on loan until it is returned", async () => {
+    const { t, asOther, tool, owner, other } = await seed();
+    await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: tool, ownerId: owner, borrowerId: other, startDate: "2030-05-20", endDate: "2030-05-25", status: "approved",
+      }),
+    );
+    const rows = await asOther.query(api.tools.list, { today: TODAY });
+    expect(rows[0].onLoanUntil).toBe("2030-05-25");
+  });
+
   it("name of 81 characters throws", async () => {
     const { asOwner } = await seed();
     await expect(

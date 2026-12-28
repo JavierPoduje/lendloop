@@ -146,6 +146,60 @@ describe("loans transitions", () => {
     expect(await statusOf(s, loan)).toBe("requested");
   });
 
+  it("an overdue loan that is not returned blocks approval through today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-07-10T12:00:00Z"));
+    const s = await seed();
+    await addLoan(s, "approved", "2030-07-01", "2030-07-05");
+    const loan = await addLoan(s, "requested", "2030-07-08", "2030-07-09");
+    await expect(s.asOwner.mutation(api.loans.approve, { loanId: loan })).rejects.toThrow("overlap");
+    expect(await statusOf(s, loan)).toBe("requested");
+  });
+
+  it("201 cancelled loans do not hide an approved loan from the overlap check", async () => {
+    const s = await seed();
+    await s.t.run(async (ctx) => {
+      for (let i = 0; i < 201; i++) {
+        await ctx.db.insert("loans", {
+          toolId: s.tool, ownerId: s.owner, borrowerId: s.other, startDate: "2030-07-01", endDate: "2030-07-02", status: "cancelled",
+        });
+      }
+    });
+    await addLoan(s, "approved", "2030-07-01", "2030-07-05");
+    const loan = await addLoan(s, "requested", "2030-07-03", "2030-07-08");
+    await expect(s.asOwner.mutation(api.loans.approve, { loanId: loan })).rejects.toThrow("overlap");
+  });
+
+  it("a stranger gets Not authorized on an approved loan, without learning its status", async () => {
+    const s = await seed();
+    const loan = await addLoan(s, "approved");
+    await expect(s.asStranger.mutation(api.loans.approve, { loanId: loan })).rejects.toThrow("Not authorized");
+    await expect(s.asStranger.mutation(api.loans.cancel, { loanId: loan })).rejects.toThrow("Not authorized");
+  });
+
+  it("borrower cannot decline or mark returned", async () => {
+    const s = await seed();
+    const requested = await addLoan(s, "requested");
+    const approved = await addLoan(s, "approved", "2030-08-01", "2030-08-02");
+    await expect(s.asOther.mutation(api.loans.decline, { loanId: requested })).rejects.toThrow("Not authorized");
+    await expect(s.asOther.mutation(api.loans.markReturned, { loanId: approved })).rejects.toThrow("Not authorized");
+    expect(await statusOf(s, requested)).toBe("requested");
+    expect(await statusOf(s, approved)).toBe("approved");
+  });
+
+  it("owner declines and marks returned; borrower cancels", async () => {
+    const s = await seed();
+    const toDecline = await addLoan(s, "requested");
+    const toReturn = await addLoan(s, "approved", "2030-08-01", "2030-08-02");
+    const toCancel = await addLoan(s, "requested", "2030-09-01", "2030-09-02");
+    await s.asOwner.mutation(api.loans.decline, { loanId: toDecline });
+    await s.asOwner.mutation(api.loans.markReturned, { loanId: toReturn });
+    await s.asOther.mutation(api.loans.cancel, { loanId: toCancel });
+    expect(await statusOf(s, toDecline)).toBe("declined");
+    expect(await statusOf(s, toReturn)).toBe("returned");
+    expect(await statusOf(s, toCancel)).toBe("cancelled");
+  });
+
   it("adjacent non-overlapping approval is accepted", async () => {
     const s = await seed();
     await addLoan(s, "approved", "2030-07-01", "2030-07-05");
@@ -177,6 +231,20 @@ describe("loans reads", () => {
     await s.t.run((ctx) => ctx.db.delete("tools", s.tool));
     const rows = await s.asOther.query(api.loans.myRequests, { today: TODAY });
     expect(rows[0].toolName).toBe("(removed)");
+  });
+
+  it("myRequests and incoming show only the caller's own loans", async () => {
+    const s = await seed();
+    await addLoan(s, "requested");
+    await s.t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId: s.tool, ownerId: s.owner, borrowerId: s.stranger, startDate: "2030-09-01", endDate: "2030-09-02", status: "requested",
+      }),
+    );
+    expect(await s.asOther.query(api.loans.myRequests, { today: TODAY })).toHaveLength(1);
+    expect(await s.asStranger.query(api.loans.myRequests, { today: TODAY })).toHaveLength(1);
+    expect(await s.asStranger.query(api.loans.incoming, { today: TODAY })).toHaveLength(0);
+    expect(await s.asOwner.query(api.loans.incoming, { today: TODAY })).toHaveLength(2);
   });
 
   it("rejects a malformed today argument", async () => {

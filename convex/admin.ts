@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireAdmin } from "./lib/auth";
-import { isIsoDate } from "./lib/dates";
+import { isIsoDate, isOverdue } from "./lib/dates";
+import { loansInStatus } from "./lib/loans";
 import { firstName } from "./lib/names";
 
 export const allLoans = query({
@@ -24,26 +25,23 @@ export const allLoans = query({
           startDate: loan.startDate,
           endDate: loan.endDate,
           status: loan.status,
-          overdue: loan.status === "approved" && loan.endDate < today,
+          overdue: isOverdue(loan, today),
         };
       }),
     );
   },
 });
 
-// shortcut: reads at most 200 loans per tool, enough for a personal lending app, upgrade to paginate if a tool passes that.
 export const removeTool = mutation({
   args: { toolId: v.id("tools") },
   handler: async (ctx, { toolId }) => {
     await requireAdmin(ctx);
     const tool = await ctx.db.get("tools", toolId);
     if (!tool) throw new ConvexError("Tool not found");
-    const loans = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId)).take(200);
-    if (loans.some((l) => l.status === "approved")) {
+    if ((await loansInStatus(ctx, toolId, "approved")).length > 0) {
       throw new ConvexError("This tool is out on loan; wait for it to be returned");
     }
-    for (const loan of loans) {
-      if (loan.status !== "requested") continue;
+    for (const loan of await loansInStatus(ctx, toolId, "requested")) {
       await ctx.db.patch("loans", loan._id, { status: "cancelled" });
       await ctx.scheduler.runAfter(0, internal.notify.sendLoanEvent, { loanId: loan._id, event: "cancelled", attempt: 0 });
     }

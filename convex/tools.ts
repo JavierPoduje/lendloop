@@ -4,9 +4,10 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./lib/auth";
 import { isIsoDate } from "./lib/dates";
+import { loansInStatus } from "./lib/loans";
 import { firstName } from "./lib/names";
 
-// shortcut: every list and loan read is capped at 200 rows, enough for a neighbourhood library; paginate when a tool or the catalogue grows past that.
+// shortcut: tool lists and a member's loan lists are capped at 200 rows, enough for a neighbourhood library; paginate when the catalogue grows past that.
 const categoryValidator = v.union(
   v.literal("power_tools"),
   v.literal("hand_tools"),
@@ -34,9 +35,9 @@ function checked(args: ToolFields): ToolFields {
 }
 
 async function onLoanUntil(ctx: QueryCtx, toolId: Id<"tools">, today: string): Promise<string | null> {
-  const loans = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId)).take(200);
-  const active = loans.find((l) => l.status === "approved" && l.startDate <= today && today <= l.endDate);
-  return active?.endDate ?? null;
+  // A started loan keeps the tool out until it is marked returned, even past its end date.
+  const approved = await loansInStatus(ctx, toolId, "approved");
+  return approved.find((l) => l.startDate <= today)?.endDate ?? null;
 }
 
 // The second documented exception to requireUser: anyone may see names and categories.
@@ -110,8 +111,8 @@ export const remove = mutation({
     const tool = await ctx.db.get("tools", toolId);
     if (!tool) throw new ConvexError("Tool not found");
     if (tool.ownerId !== me._id) throw new ConvexError("Not authorized");
-    const loans = await ctx.db.query("loans").withIndex("by_tool", (q) => q.eq("toolId", toolId)).take(200);
-    if (loans.some((l) => l.status === "requested" || l.status === "approved")) {
+    const open = [...(await loansInStatus(ctx, toolId, "requested")), ...(await loansInStatus(ctx, toolId, "approved"))];
+    if (open.length > 0) {
       throw new ConvexError("This tool has an open loan; decline or cancel it first");
     }
     await ctx.db.delete("tools", toolId);
